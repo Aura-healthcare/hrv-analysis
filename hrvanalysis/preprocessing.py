@@ -123,27 +123,52 @@ def remove_ectopic_beats(rr_intervals: List[float], method: str = "malik",
     else:
         # set first element in list
         outlier_count = 0
-        previous_outlier = False
         nn_intervals = [rr_intervals[0]]
-        for i, rr_interval in enumerate(rr_intervals[:-1]):
-
-            if previous_outlier:
-                nn_intervals.append(rr_intervals[i + 1])
-                previous_outlier = False
+        last_valid_rri = rr_intervals[0]
+        for i in range(1, len(rr_intervals)):
+            current_rri = rr_intervals[i]
+            if np.isnan(last_valid_rri):
+                nn_intervals.append(current_rri)
+                last_valid_rri = current_rri
                 continue
 
-            if is_rr_interval_within_bounds(rr_interval, rr_intervals[i + 1], method=method,
-                          custom_rule=custom_removing_rule):
-                nn_intervals.append(rr_intervals[i + 1])
+            if (is_rr_interval_within_bounds(
+                    last_valid_rri, current_rri, method=method,
+                    custom_rule=custom_removing_rule)
+                or _is_sustained_rri_shift(
+                    rr_intervals, i, last_valid_rri, method=method,
+                    custom_rule=custom_removing_rule)):
+                nn_intervals.append(current_rri)
+                last_valid_rri = current_rri
             else:
                 nn_intervals.append(np.nan)
                 outlier_count += 1
-                previous_outlier = True
 
     if verbose:
         print("{} ectopic beat(s) have been deleted with {} rule.".format(outlier_count, method))
 
     return nn_intervals
+
+
+def _is_sustained_rri_shift(
+        rr_intervals: List[float], start_idx: int, last_valid_rri: float,
+        method: str = "malik", custom_rule: float = 0.2,
+        min_run: int = 3) -> bool:
+    """Return True if consecutive intervals form a sustained baseline shift."""
+    if start_idx + min_run > len(rr_intervals):
+        return False
+
+    window = rr_intervals[start_idx:start_idx + min_run]
+    if any(is_rr_interval_within_bounds(
+            last_valid_rri, rri, method=method, custom_rule=custom_rule)
+           for rri in window):
+        return False
+
+    return all(
+        is_rr_interval_within_bounds(
+            window[j], window[j + 1], method=method, custom_rule=custom_rule)
+        for j in range(min_run - 1)
+    )
 
 
 def is_rr_interval_within_bounds(rr_interval: int, next_rr_interval: float, method: str = "malik",

@@ -70,6 +70,29 @@ class CleanOutliersTestCase(unittest.TestCase):
         expected_rri_list = [700, 600, 800, 1000, 1000, 1100, 1200]
         self.assertEqual(get_nn_intervals(rri_list), expected_rri_list)
 
+    def test_consecutive_ectopic_beats_malik_kamath_custom(self):
+        rri_list = [800, 810, 790, 500, 1100, 800, 805, 795, 800]
+        expected = [800, 810, 790, np.nan, np.nan, 800, 805, 795, 800]
+        for method in ("malik", "kamath", "custom"):
+            with self.subTest(method=method):
+                result = remove_ectopic_beats(
+                    rr_intervals=rri_list, method=method, verbose=False
+                )
+                self.assertEqual(result, expected)
+
+    def test_two_successive_outliers_malik(self):
+        rri_list = [
+            103, 110, 100, 150, 50, 100, 100, 130, 115, 100, 78, 70, 100, 100
+        ]
+        expected = [
+            103, 110, 100, np.nan, np.nan, 100, 100, np.nan, 115, 100,
+            np.nan, np.nan, 100, 100,
+        ]
+        result = remove_ectopic_beats(
+            rr_intervals=rri_list, method="malik", verbose=False
+        )
+        self.assertEqual(result, expected)
+
 
 if __name__ == '__main__':
     unittest.main()
