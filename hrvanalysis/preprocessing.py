@@ -99,8 +99,6 @@ def remove_ectopic_beats(rr_intervals: List[float], method: str = "malik",
     ---------
     nn_intervals : list
         list of NN Interval
-    outlier_count : int
-        Count of outlier detected in RR-interval list
 
     References
     ----------
